@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2e7d32">
+  <title>PadiGrow – Visualisasi & Cek Pertumbuhan Padi</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="PadiGrow beranda">
+        <span class="brand-mark" aria-hidden="true">🌾</span>
+        <span>PadiGrow</span>
+      </a>
+      <span class="header-caption">Visualisasi Grafika Komputer 2D</span>
+    </header>
+
+    <section id="home-page" class="page-view">
+      <div class="hero-row">
+        <div>
+          <p class="eyebrow">MENGENAL PERTUMBUHAN PADI</p>
+          <h1>Visualisasi Fase Pertumbuhan</h1>
+          <p class="subtitle">Amati perubahan bentuk tanaman padi dari bibit hingga matang melalui visualisasi 2D berbasis Pycairo.</p>
+        </div>
+        <button id="open-check" class="btn-primary" type="button">Cek Padimu <span aria-hidden="true">→</span></button>
+      </div>
+
+      <main class="stage-layout">
+        <section class="stage-view card-surface" aria-label="Kanvas visualisasi tanaman padi">
+          <img id="plant" alt="Ilustrasi tanaman padi fase Bibit" src="{{ url_for('stage_png', key='bibit') }}">
+        </section>
+
+        <section class="stage-info card-surface" aria-live="polite">
+          <span class="section-kicker">TAHAP PERTUMBUHAN</span>
+          <h2 id="stage-title">Fase Bibit</h2>
+          <p id="stage-text">Tanaman padi mulai membentuk daun muda dan akar.</p>
+          <ul id="stage-visual"></ul>
+        </section>
+      </main>
+
+      <nav class="stage-controls" aria-label="Pilih tahapan pertumbuhan">
+        {% for key, s in stages.items() %}
+        <button class="stage-button{{ ' active' if loop.first }}" data-stage="{{ key }}" type="button">{{ s.label }}</button>
+        {% endfor %}
+      </nav>
+      <p class="hint">Pilih salah satu fase untuk melihat perubahan bentuk tanaman dan struktur Scene Graph.</p>
+
+      <details class="tree card-surface">
+        <summary>Lihat struktur Scene Graph tahapan ini</summary>
+        <pre id="tree"></pre>
+      </details>
+    </section>
+
+    <section id="check-page" class="page-view" hidden>
+      <button id="back-home" class="back-button" type="button"><span aria-hidden="true">←</span> Kembali ke Visualisasi Fase</button>
+      <div class="check-heading">
+        <p class="eyebrow">ANALISIS TINGGI TANAMAN</p>
+        <h1>Cek Padimu</h1>
+        <p class="subtitle">Masukkan perkiraan tinggi tanaman untuk melihat fase pertumbuhan, referensi foto, serta saran nutrisi dan pengelolaan air.</p>
+      </div>
+
+      <div class="check-layout">
+        <section class="input-panel card-surface">
+          <div class="panel-heading">
+            <span class="panel-step">01</span>
+            <div>
+              <h2>Input & Visualisasi</h2>
+              <p>Atur tinggi tanaman padi dalam sentimeter.</p>
+            </div>
+          </div>
+
+          <div class="height-control">
+            <label for="height-number">Perkiraan tinggi padi</label>
+            <div class="number-field">
+              <input id="height-number" type="number" min="5" max="120" step="1" value="60" inputmode="decimal">
+              <span>cm</span>
+            </div>
+            <input id="height-slider" class="height-slider" type="range" min="5" max="120" step="1" value="60" aria-label="Geser untuk mengatur tinggi tanaman padi">
+            <div class="range-labels"><span>5 cm</span><span>120 cm</span></div>
+          </div>
+
+          <label class="toggle-row" for="bbox-toggle">
+            <input id="bbox-toggle" type="checkbox">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span>Tampilkan bounding box / ruang koordinat</span>
+          </label>
+
+          <div class="canvas-heading">
+            <h3>Kanvas Pycairo Dinamis</h3>
+            <span class="live-indicator"><i></i> Live</span>
+          </div>
+          <div class="check-canvas-frame">
+            <img id="check-canvas" alt="Visualisasi tanaman padi dengan penggaris virtual dan indikator irigasi">
+            <div id="canvas-loading" class="canvas-loading" hidden>Merender visualisasi…</div>
+          </div>
+          <p class="canvas-caption">Skala vertikal mengikuti tinggi input. Garis biru menunjukkan batas ketinggian air yang direkomendasikan.</p>
+
+          <details class="tree check-tree">
+            <summary>Lihat Scene Graph visualisasi ini</summary>
+            <pre id="check-tree"></pre>
+          </details>
+        </section>
+
+        <section class="result-panel card-surface" aria-live="polite">
+          <div class="panel-heading">
+            <span class="panel-step">02</span>
+            <div>
+              <h2>Hasil & Rekomendasi</h2>
+              <p>Informasi berdasarkan fase hasil klasifikasi tinggi.</p>
+            </div>
+          </div>
+
+          <section class="photo-section">
+            <div class="section-title-row">
+              <div>
+                <h3>Referensi Foto Padi Asli</h3>
+                <p id="photo-phase-label">Foto referensi fase Vegetatif</p>
+              </div>
+              <span class="photo-count">2 FOTO</span>
+            </div>
+            <div id="phase-photos" class="photo-grid">
+              <div class="photo-card photo-placeholder"><span>🌾</span><p>Foto padi 1</p></div>
+              <div class="photo-card photo-placeholder"><span>🌾</span><p>Foto padi 2</p></div>
+            </div>
+          </section>
+
+          <section class="diagnosis-card">
+            <div class="diagnosis-topline">
+              <span class="section-kicker">HASIL FASE PERTUMBUHAN</span>
+              <div class="phase-status-group"><span id="result-height-label" class="input-height-badge">Input: 60 cm</span><span id="phase-badge" class="phase-badge">Fase Vegetatif</span></div>
+            </div>
+            <h3 id="result-phase">Fase Vegetatif</h3>
+            <p id="result-info">Pertumbuhan tinggi berlangsung cepat dan anakan mulai terbentuk.</p>
+            <div class="phase-meta">
+              <div><span>Perkiraan umur</span><strong id="result-age">16–55 HST</strong></div>
+              <div><span>Rentang tinggi standar</span><strong id="result-standard">26–75 cm</strong></div>
+            </div>
+            <p id="result-detail" class="visual-detail"></p>
+          </section>
+
+          <section class="recommendation-card">
+            <div class="recommendation-icon nutrient-icon" aria-hidden="true">✳</div>
+            <div>
+              <span class="section-kicker">KEBUTUHAN NUTRISI</span>
+              <h3 id="nutrition-title">Nitrogen (N) / Urea</h3>
+              <p id="nutrition-text"></p>
+            </div>
+          </section>
+
+          <section class="recommendation-card">
+            <div class="recommendation-icon water-icon" aria-hidden="true">≈</div>
+            <div>
+              <span class="section-kicker">KEBUTUHAN AIR</span>
+              <h3 id="water-title">Basah-kering / AWD 0–4 cm</h3>
+              <p id="water-text"></p>
+            </div>
+          </section>
+          <p class="disclaimer">Hasil ini merupakan panduan edukatif berdasarkan tinggi tanaman, bukan diagnosis agronomis atau penentu dosis pupuk. Kondisi varietas, lahan, dan pengamatan langsung tetap perlu diperhatikan.</p>
+        </section>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p class="note">{{ note }}</p>
+      <p>Sumber jurnal: Yang, C.-Y., dkk. (2020). <em>Assessment of Rice Developmental Stage Using Time Series UAV Imagery for Variable Irrigation Management.</em> Sensors, 20(18), 5354. <a href="https://doi.org/10.3390/s20185354" target="_blank" rel="noopener">doi.org/10.3390/s20185354</a></p>
+    </footer>
+  </div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
